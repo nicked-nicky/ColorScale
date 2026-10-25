@@ -57,7 +57,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$lnk.TargetPath = '%INSTALL_DIR%\colorscale.cmd';" ^
   "$lnk.WorkingDirectory = '%INSTALL_DIR%';" ^
   "$lnk.IconLocation = 'shell32.dll,13';" ^
-  "$lnk.Description = 'Generate a 50-950 color scale from one color';" ^
+  "$lnk.Description = 'Generate a 10-step color scale (0-900) from one color';" ^
   "$lnk.Save()" >nul 2>nul
 
 REM A literal .desktop file too, for parity / portability across tools
@@ -66,7 +66,7 @@ REM A literal .desktop file too, for parity / portability across tools
 >>"%INSTALL_DIR%\colorscale.desktop" echo Version=1.0
 >>"%INSTALL_DIR%\colorscale.desktop" echo Name=ColorScale
 >>"%INSTALL_DIR%\colorscale.desktop" echo GenericName=Color scale generator
->>"%INSTALL_DIR%\colorscale.desktop" echo Comment=Generate a 50-950 color scale from one color (CSS/hex/rgb/hsl exports)
+>>"%INSTALL_DIR%\colorscale.desktop" echo Comment=Generate a 10-step color scale (0-900) from one color
 >>"%INSTALL_DIR%\colorscale.desktop" echo Exec=colorscale.cmd
 >>"%INSTALL_DIR%\colorscale.desktop" echo Terminal=true
 >>"%INSTALL_DIR%\colorscale.desktop" echo Categories=Development;Graphics;Utility;

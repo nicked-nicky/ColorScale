@@ -7,7 +7,7 @@
   },
   "properties": {
     "displayName": "ColorScale",
-    "description": "Generate a 50-950 color scale from a single color. Exports CSS :root variables, hex / rgb / hsl / hsb arrays, JSON, SCSS and Tailwind config.",
+    "description": "Generate a 10-step color scale (0-900) from a single color. Exports CSS :root variables, hex / rgb / hsl / hsb arrays, JSON, SCSS and Tailwind config.",
     "keywords": "color;palette;scale;css;tailwind;design;cli",
     "logo": "Assets/colorscale.png",
     "supportsAnyDpiScaling": true

@@ -1,21 +1,30 @@
 # ColorScale 🎨
 
 A tiny, **zero-dependency** Python CLI/TUI that expands a single color into a
-full **50 · 100 · 150 … 950** scale (Tailwind-style) and exports it in whatever
-format you need.
+10-step scale and exports it in whatever format you need.
+
+Two step modes (chosen per run in the TUI, or via `-m`):
+
+| mode       | grades                          |
+|------------|---------------------------------|
+| `0-900`    | 0, 100, 200, … 800, 900         |
+| `0-900/50` | 0, 50, 100, … 400, 450          |
 
 ```
 Enter a color code -> #3b82f6
+Scale mode: 1) 0-900 step 100   2) 0-900 step 50
+Mode [1] -> 1
 Detected grade: 500   (base #3b82f6)
 
-50   #f1f4fa   100  #e3ebf9   ...   950  #0c2247
+0    #030a15   100  #071f47   ...   900  #fcfdfe
 ```
 
 ## Features
 
-- **Grade detection** — figures out where your color sits on the 50–950 ladder
+- **Grade detection** — figures out where your color sits on the ladder
   (by HSL lightness) and generates the whole ramp *around* that position; the
-  detected grade is always exactly your input color.
+  detected grade is always **exactly your input color**, so extreme colors
+  like `#000000` / `#ffffff` are never lost or snapped.
 - **Any input format** — `#hex` (3/4/6/8-digit), `rgb()/rgba()` (comma or space
   syntax, `%` values), `hsl()/hsla()`, `hsb()/hsv()` (with `deg/rad/turn` hues),
   and ~30 named colors (`tomato`, `rebeccapurple`, …). Everything is translated
@@ -31,9 +40,10 @@ Detected grade: 500   (base #3b82f6)
   | `json`     | `{ grade: {hex, rgb, hsl} }` object |
   | `scss`     | `$name-500` variables + SCSS map |
   | `tailwind` | ready-to-paste `theme.extend.colors` block |
-- **Simple TUI loop** — splash banner → "Press Ctrl+C to exit" → prompt →
-  format picker → colored ANSI swatches + output → repeats. No screen clearing,
-  handles `Ctrl+C` / EOF gracefully, no console cleaning needed.
+- **Simple TUI loop** — splash banner → "Press Ctrl+C to exit" → color prompt →
+  step-mode picker → format picker → colored ANSI swatches + output → repeats.
+  No screen clearing, handles `Ctrl+C` / EOF gracefully, no console cleaning
+  needed.
 - **One-shot mode** too, for scripting.
 
 ## Interactive use
@@ -41,6 +51,9 @@ Detected grade: 500   (base #3b82f6)
 ```bash
 python3 colorscale.py
 ```
+
+Each round asks for a color, then the step mode (`Enter` = 0-900 step 100,
+`2` = 0-900 step 50), then which export formats you want.
 
 ```
  ___      _                         ___                      _
@@ -61,7 +74,8 @@ Invalid colors are reported and simply re-prompted — the loop never crashes.
 colorscale "#8b5cf6"                 # default: css + hex
 colorscale rgb\(139,92,246\) -f json -f hsl
 colorscale tomato -f all -n brand    # all formats, CSS var name = --brand-*
-colorscale --list                    # show formats
+colorscale "#3b82f6" -m 0-900/50     # fine-grained step-50 mode (0..450)
+colorscale --list                    # show formats & modes
 colorscale -h                        # help
 ```
 
