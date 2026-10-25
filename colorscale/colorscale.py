@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 ColorScale - a tiny zero-dependency TUI that expands a single color into a
-10-step scale and exports it as CSS :root variables, hex / rgb / hsl arrays.
+graded scale and exports it as CSS :root variables, hex / rgb / hsl arrays.
 
 Two step modes are supported:
-    0-900   (10 steps, step 100)
-    0-900/50 (10 steps, step 50 -> 0, 50, 100, ... 450)
+    0-900    (10 steps, step 100 -> 0, 100, ... 900)
+    0-900x2  (19 steps, step 50  -> 0, 50, 100, ... 900; double density)
 
 The input color always lands exactly on its detected grade, so extreme colors
 like #000000 or #ffffff are never lost from the output.
@@ -26,8 +26,8 @@ APP_NAME = "ColorScale"
 APP_VERSION = "1.1.0"
 
 MODES = {
-    "0-900": list(range(0, 901, 100)),           # 0,100,...,900
-    "0-900/50": list(range(0, 451, 50)),         # 0,50,100,...,450
+    "0-900": list(range(0, 901, 100)),           # 0,100,...,900   (10 steps)
+    "0-900x2": list(range(0, 901, 50)),          # 0,50,...,900    (19 steps)
 }
 DEFAULT_MODE = "0-900"
 
@@ -39,7 +39,8 @@ def grades_for_mode(mode):
 # Lightness anchors (0..1) for the 10-step ladder, dark -> light. The input
 # color is mapped onto the nearest anchor and the whole scale is generated
 # around that position. For the finer step-50 mode the same curve is sampled
-# at half indices (see _anchor_at).
+# on a normalized index grid (see _anchor_at), so both modes span the full
+# 0-900 range with identical endpoints.
 ANCHOR_L = [0.000, 0.110, 0.220, 0.330, 0.440,
             0.550, 0.660, 0.770, 0.880, 0.980]
 
@@ -60,12 +61,12 @@ def _interp(vals, x):
 
 
 def _anchor_at(grades, i):
-    """Lightness anchor for grade index i of an arbitrary 10-step mode."""
-    return _interp(ANCHOR_L, i * (len(ANCHOR_L) - 1) / float(len(grades) - 1))
+    """Lightness anchor for grade index i of any mode (normalized grid)."""
+    return _interp(ANCHOR_L, i / float(len(grades) - 1) * (len(ANCHOR_L) - 1))
 
 
 def _shape_at(grades, i):
-    return _interp(ANCHOR_S_SHAPE, i * (len(ANCHOR_S_SHAPE) - 1) / float(len(grades) - 1))
+    return _interp(ANCHOR_S_SHAPE, i / float(len(grades) - 1) * (len(ANCHOR_S_SHAPE) - 1))
 
 EXPORTS = ["css", "hex", "rgb", "hsl", "hsb", "json", "scss", "tailwind"]
 
@@ -229,7 +230,7 @@ def detect_grade(rgb, grades=None):
 
 
 def generate_scale(rgb, mode=DEFAULT_MODE):
-    """Expand one color into a 10-step scale anchored at its detected grade.
+    """Expand one color into the active mode's scale anchored at its detected grade.
 
     The step at the detected grade is *exactly* the input color (no clamping),
     so extreme colors like #000000 / #ffffff are never lost. Neighbouring steps
@@ -395,13 +396,14 @@ def print_splash():
 
 MODE_ALIASES = {
     "": "0-900", "1": "0-900", "0-900": "0-900", "100": "0-900",
-    "2": "0-900/50", "0-900/50": "0-900/50", "50": "0-900/50",
+    "2": "0-900x2", "0-900x2": "0-900x2", "0-900/50": "0-900x2", "50": "0-900x2",
+    "x2": "0-900x2", "double": "0-900x2",
 }
 
 
 def ask_mode():
     """Ask which step mode to use. Enter = default (0-900, step 100)."""
-    print("Scale mode: 1) 0-900 step 100   2) 0-900 step 50")
+    print("Scale mode: 1) 0-900 step 100 (10 steps)   2) 0-900 step 50 (19 steps)")
     while True:
         raw = input("Mode [1] -> ").strip().lower()
         if raw in MODE_ALIASES:
@@ -482,13 +484,14 @@ def interactive(default_color=None, default_picks=None, var_name="brand", mode=N
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="colorscale",
-        description="Generate a 10-step color scale (0-900) from a single color.",
+        description="Generate a graded color scale (0-900) from a single color.",
     )
     ap.add_argument("color", nargs="?", help="color to expand (hex/rgb/hsl/hsb/name)")
     ap.add_argument("-f", "--format", action="append", dest="formats",
                     choices=EXPORTS + ["all"], help="export format(s)")
     ap.add_argument("-m", "--mode", choices=list(MODES), default=None,
-                    help="step mode: '0-900' (step 100) or '0-900/50' (step 50); "
+                    help="step mode: '0-900' (step 100, 10 steps) or "
+                         "'0-900x2' (step 50, 19 steps); "
                          "omit in interactive use to be asked")
     ap.add_argument("-n", "--name", default="brand", help="css variable name")
     ap.add_argument("--list", action="store_true", help="list formats and exit")

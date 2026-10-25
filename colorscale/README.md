@@ -1,18 +1,18 @@
 # ColorScale 🎨
 
 A tiny, **zero-dependency** Python CLI/TUI that expands a single color into a
-10-step scale and exports it in whatever format you need.
+graded scale and exports it in whatever format you need.
 
 Two step modes (chosen per run in the TUI, or via `-m`):
 
-| mode       | grades                          |
-|------------|---------------------------------|
-| `0-900`    | 0, 100, 200, … 800, 900         |
-| `0-900/50` | 0, 50, 100, … 400, 450          |
+| mode       | grades                                   |
+|------------|------------------------------------------|
+| `0-900`    | 0, 100, 200, … 800, 900        (10 steps)|
+| `0-900x2`  | 0, 50, 100, 150, … 850, 900    (19 steps)|
 
 ```
 Enter a color code -> #3b82f6
-Scale mode: 1) 0-900 step 100   2) 0-900 step 50
+Scale mode: 1) 0-900 step 100 (10 steps)   2) 0-900 step 50 (19 steps)
 Mode [1] -> 1
 Detected grade: 500   (base #3b82f6)
 
@@ -74,7 +74,7 @@ Invalid colors are reported and simply re-prompted — the loop never crashes.
 colorscale "#8b5cf6"                 # default: css + hex
 colorscale rgb\(139,92,246\) -f json -f hsl
 colorscale tomato -f all -n brand    # all formats, CSS var name = --brand-*
-colorscale "#3b82f6" -m 0-900/50     # fine-grained step-50 mode (0..450)
+colorscale "#3b82f6" -m 0-900x2     # fine-grained step-50 mode (0..900, 19 steps)
 colorscale --list                    # show formats & modes
 colorscale -h                        # help
 ```
