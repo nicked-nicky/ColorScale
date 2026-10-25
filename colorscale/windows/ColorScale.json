@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json.schemastore.org/appxmanifest",
+  "identity": {
+    "name": "ColorScale",
+    "publisher": "CN=ColorScale",
+    "version": "1.0.0.0"
+  },
+  "properties": {
+    "displayName": "ColorScale",
+    "description": "Generate a 50-950 color scale from a single color. Exports CSS :root variables, hex / rgb / hsl / hsb arrays, JSON, SCSS and Tailwind config.",
+    "keywords": "color;palette;scale;css;tailwind;design;cli",
+    "logo": "Assets/colorscale.png",
+    "supportsAnyDpiScaling": true
+  },
+  "applications": [
+    {
+      "id": "ColorScale",
+      "startTask": "windows.generalApplication",
+      "visualElements": {
+        "displayName": "ColorScale",
+        "description": "Color scale generator",
+        "backgroundColor": "#3b82f6",
+        "showNameOnLogo": false,
+        "square44x44Logo": "Assets/colorscale.png",
+        "square150x150Logo": "Assets/colorscale.png"
+      },
+      "extensions": {
+        "windows.fileTypeAssociation": [
+          {
+            "category": "file",
+            "contentType": "text/plain",
+            "fileExtensions": ["hexcol"],
+            "capabilities": "openHex"
+          }
+        ]
+      }
+    }
+  ],
+  "desktop7": {
+    "shortcuts": [
+      {
+        "name": "ColorScale",
+        "target": "colorscale.cmd",
+        "arguments": "",
+        "icon": "shell32.dll,13",
+        "folder": "Applications",
+        "terminal": true
+      }
+    ]
+  }
+}

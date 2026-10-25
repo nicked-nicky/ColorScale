@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ColorScale
+GenericName=Color scale generator
+Comment=Generate a 50-950 color scale from one color (CSS/hex/rgb/hsl exports)
+Exec=sh -c 'colorscale'
+TryExec=colorscale
+Terminal=true
+Categories=Development;Graphics;Utility;
+Icon=applications-graphics
+StartupNotify=false
