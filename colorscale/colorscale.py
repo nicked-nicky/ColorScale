@@ -4,8 +4,11 @@ ColorScale - a tiny zero-dependency TUI that expands a single color into a
 graded scale and exports it as CSS :root variables, hex / rgb / hsl arrays.
 
 Two step modes are supported:
-    0-900    (10 steps, step 100 -> 0, 100, ... 900)
-    0-900x2  (19 steps, step 50  -> 0, 50, 100, ... 900; double density)
+    10  (0-900 step 100 -> 0, 100, ... 900   - 10 shades)
+    20  (0-950 step 50  -> 0, 50, ... 950    - 20 shades, double density)
+
+The scale is inverted in the classic sense: grade 0 is the BRIGHTEST shade
+(near white) and the top grade (900 / 950) is the DARKEST (near black).
 
 The input color always lands exactly on its detected grade, so extreme colors
 like #000000 or #ffffff are never lost from the output.
@@ -23,30 +26,31 @@ import re
 import sys
 
 APP_NAME = "ColorScale"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 MODES = {
-    "0-900": list(range(0, 901, 100)),           # 0,100,...,900   (10 steps)
-    "0-900x2": list(range(0, 901, 50)),          # 0,50,...,900    (19 steps)
+    "10": list(range(0, 901, 100)),   # 0,100,...,900  (10 shades)
+    "20": list(range(0, 951, 50)),    # 0,50,...,950   (20 shades)
 }
-DEFAULT_MODE = "0-900"
+DEFAULT_MODE = "10"
 
 
 def grades_for_mode(mode):
     return MODES[mode if mode in MODES else DEFAULT_MODE]
 
 
-# Lightness anchors (0..1) for the 10-step ladder, dark -> light. The input
-# color is mapped onto the nearest anchor and the whole scale is generated
-# around that position. For the finer step-50 mode the same curve is sampled
-# on a normalized index grid (see _anchor_at), so both modes span the full
-# 0-900 range with identical endpoints.
-ANCHOR_L = [0.000, 0.110, 0.220, 0.330, 0.440,
-            0.550, 0.660, 0.770, 0.880, 0.980]
+# Lightness anchors (0..1) for the ladder, listed bright -> dark: grade 0 is
+# the brightest shade (near white), the top grade (900 / 950) is the darkest
+# (near black). The input color is mapped onto the nearest anchor and the
+# whole scale is generated around that position. For the finer step-50 mode
+# the same curve is sampled on a normalized index grid (see _anchor_at), so
+# both modes span the full bright->dark range with identical endpoints.
+ANCHOR_L = [0.980, 0.880, 0.770, 0.660, 0.550,
+            0.440, 0.330, 0.220, 0.110, 0.000]
 
-# Relative saturation shaping on the same index grid.
-ANCHOR_S_SHAPE = [0.80, 0.90, 0.97, 1.00, 1.00,
-                  1.00, 1.00, 0.96, 0.88, 0.70]
+# Relative saturation shaping on the same index grid (bright end -> dark end).
+ANCHOR_S_SHAPE = [0.70, 0.88, 0.96, 1.00, 1.00,
+                  1.00, 1.00, 0.97, 0.90, 0.80]
 
 
 def _interp(vals, x):
@@ -232,10 +236,12 @@ def detect_grade(rgb, grades=None):
 def generate_scale(rgb, mode=DEFAULT_MODE):
     """Expand one color into the active mode's scale anchored at its detected grade.
 
-    The step at the detected grade is *exactly* the input color (no clamping),
-    so extreme colors like #000000 / #ffffff are never lost. Neighbouring steps
-    keep a proportional distance from that grade's anchor, which preserves the
-    original hue/saturation character across the whole ramp.
+    Grades run bright -> dark: grade 0 is the lightest shade, the top grade
+    (900 / 10-mode or 950 / 20-mode) is the darkest. The step at the detected
+    grade is *exactly* the input color (no clamping), so extreme colors like
+    #000000 / #ffffff are never lost. Neighbouring steps keep a proportional
+    distance from that grade's anchor, which preserves the original
+    hue/saturation character across the whole ramp.
     """
     grades = grades_for_mode(mode)
     base_grade = detect_grade(rgb, grades)
@@ -250,10 +256,10 @@ def generate_scale(rgb, mode=DEFAULT_MODE):
         if i == base_i:
             gl, gs = l, s                      # exact input color preserved
         else:
-            # Offset shrinks smoothly toward the bright end of the ramp so the
-            # extremes still reach pure black/white territory.
-            shrink = max(1.0 - (i / last), 0.25)
-            gl = _clamp(_anchor_at(grades, i) + l_offset * shrink, 0.0, 1.0)
+            # Offset shrinks smoothly toward the bright end of the ramp (i=0)
+            # so the extremes still reach pure white/black territory.
+            shrink = max(i / last, 0.25)
+            gl = _clamp(_anchor_at(grades, i) + l_offset * shrink, 0.004, 1.0)
             gs = _clamp(s * _shape_at(grades, i), 0.0, 1.0)
             if gl < 0.25 or gl > 0.9:
                 gs = min(gs, 0.85)
@@ -395,15 +401,15 @@ def print_splash():
 
 
 MODE_ALIASES = {
-    "": "0-900", "1": "0-900", "0-900": "0-900", "100": "0-900",
-    "2": "0-900x2", "0-900x2": "0-900x2", "0-900/50": "0-900x2", "50": "0-900x2",
-    "x2": "0-900x2", "double": "0-900x2",
+    "": "10", "1": "10", "10": "10", "0-900": "10", "100": "10",
+    "2": "20", "20": "20", "50": "20", "0-950": "20", "0-900x2": "20",
+    "0-900/50": "20", "x2": "20", "double": "20",
 }
 
 
 def ask_mode():
-    """Ask which step mode to use. Enter = default (0-900, step 100)."""
-    print("Scale mode: 1) 0-900 step 100 (10 steps)   2) 0-900 step 50 (19 steps)")
+    """Ask which step mode to use. Enter = default (10 shades, 0-900)."""
+    print("Scale mode: 1) 10 shades - 0-900 step 100   2) 20 shades - 0-950 step 50")
     while True:
         raw = input("Mode [1] -> ").strip().lower()
         if raw in MODE_ALIASES:
@@ -484,14 +490,15 @@ def interactive(default_color=None, default_picks=None, var_name="brand", mode=N
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="colorscale",
-        description="Generate a graded color scale (0-900) from a single color.",
+        description="Generate a graded color scale (bright 0 -> dark 900/950) "
+                    "from a single color.",
     )
     ap.add_argument("color", nargs="?", help="color to expand (hex/rgb/hsl/hsb/name)")
     ap.add_argument("-f", "--format", action="append", dest="formats",
                     choices=EXPORTS + ["all"], help="export format(s)")
     ap.add_argument("-m", "--mode", choices=list(MODES), default=None,
-                    help="step mode: '0-900' (step 100, 10 steps) or "
-                         "'0-900x2' (step 50, 19 steps); "
+                    help="step mode: '10' (0-900 step 100, 10 shades) or "
+                         "'20' (0-950 step 50, 20 shades); "
                          "omit in interactive use to be asked")
     ap.add_argument("-n", "--name", default="brand", help="css variable name")
     ap.add_argument("--list", action="store_true", help="list formats and exit")
