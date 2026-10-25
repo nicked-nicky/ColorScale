@@ -393,18 +393,20 @@ def print_splash():
     print("-" * 60)
 
 
+MODE_ALIASES = {
+    "": "0-900", "1": "0-900", "0-900": "0-900", "100": "0-900",
+    "2": "0-900/50", "0-900/50": "0-900/50", "50": "0-900/50",
+}
+
+
 def ask_mode():
     """Ask which step mode to use. Enter = default (0-900, step 100)."""
     print("Scale mode: 1) 0-900 step 100   2) 0-900 step 50")
-    raw = input("Mode [1] -> ").strip()
-    if raw in ("", "1", "0-900"):
-        return "0-900"
-    if raw in ("2", "0-900/50", "50"):
-        return "0-900/50"
-    if raw in MODES:
-        return raw
-    print("  ! unknown mode %r, using 0-900" % raw)
-    return "0-900"
+    while True:
+        raw = input("Mode [1] -> ").strip().lower()
+        if raw in MODE_ALIASES:
+            return MODE_ALIASES[raw]
+        print("  ! unknown mode %r - choose 1 or 2 (Enter = 1)" % raw)
 
 
 def ask_formats():
